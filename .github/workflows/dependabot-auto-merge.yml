@@ -48,6 +48,13 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
           set -euo pipefail
+          # .github/ を変える PR（GitHub Actions の版の更新）は、CI の権限で動くコードが変わるので、人が見てマージする
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep '^\.github/' <<< "$files"; then
+            echo "decision: skip（.github/ を変える PR）"
+            exit 0
+          fi
           # PR 内の dependabot のコミットの message を RS（0x1e）区切りで渡し、全部の依存が minor/patch のときだけマージする
           # （update-type が無い間接依存のセキュリティ更新は、版の差から判定する）
           msgs=$(gh api "repos/$REPO/pulls/$PR/commits" --paginate \
