@@ -1,0 +1,14 @@
+# hook が呼ぶ lefthook は、主の作業ツリーの scripts/lefthook.sh が探す（理由はスクリプトの冒頭）
+lefthook: '"$(git rev-parse --path-format=absolute --git-common-dir)/../scripts/lefthook.sh"'
+# lefthook が見つからないときに、検査を黙って飛ばさずコミットを止める
+assert_lefthook_installed: true
+
+pre-commit:
+  commands:
+    gitleaks:
+      run: |
+        if ! command -v gitleaks > /dev/null 2>&1; then
+          echo "Commit blocked: gitleaks was not found. Install it first: brew install gitleaks (or see https://github.com/gitleaks/gitleaks#installing)"
+          exit 1
+        fi
+        gitleaks git --staged --redact --no-banner --exit-code 1

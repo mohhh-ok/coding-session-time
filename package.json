@@ -17,7 +17,8 @@
     "start": "node dist/index.js",
     "test": "bun test",
     "release": "release-it",
-    "prepublishOnly": "bun test && bun run build"
+    "prepublishOnly": "bun test && bun run build",
+    "prepare": "sh scripts/prepare-hooks.sh"
   },
   "release-it": {
     "git": {
@@ -65,6 +66,7 @@
     "picocolors": "^1.1.1"
   },
   "devDependencies": {
+    "@evilmartians/lefthook": "^2.3.3",
     "@types/bun": "^1.3.13",
     "release-it": "^21.0.2",
     "typescript": "^7.0.2"
