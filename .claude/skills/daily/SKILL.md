@@ -35,7 +35,7 @@ GitHub のアラートは `bun.lock` の中を見ないので、アラートが 
 
 - `bunx tsc --noEmit`・`bun test`・`bun run build:npm`
 - `node dist/index.js --days 2 --total --json` が、プロジェクトごとの時間を JSON で返す
-- 開発用の依存だけを上げたときは、`dist/index.js` が上げる前の写しと同じ（`cmp`）
+- 開発用の依存だけを上げたときは、`dist/index.js` が上げる前の写しと同じ（`diff`）。`package.json` の中身も `dist/index.js` に入るので、`package.json` を変えたときは、その行だけが違う
 - `release-it` かその依存を上げたときは、`node_modules/.bin/release-it --version` が動く
 
 `bun run build` は、配る `skills/coding-session-time/bin/coding-session-time.js` も作り直す。このファイルはリリースのときにだけ作り直してコミットするので、確かめには `build:npm` を使う。
