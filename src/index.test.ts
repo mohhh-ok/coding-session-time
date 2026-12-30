@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, writeFileSync, utimesSync, statSync } from "node:fs";
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -16,6 +16,9 @@ import {
   type Event,
   type FileCache,
 } from "./index";
+
+const tempRoot = mkdtempSync(join(tmpdir(), "coding-session-time-test-"));
+afterAll(() => rmSync(tempRoot, { recursive: true, force: true }));
 
 const ts = (iso: string): number => Date.parse(iso) / 1000;
 const ev = (iso: string, project: string, isUserPrompt = true): Event => ({
@@ -164,7 +167,7 @@ describe("aggregate", () => {
 
 describe("loadEventsFromProjects", () => {
   test("includes nested subagent transcripts without counting their prompts", () => {
-    const root = mkdtempSync(join(tmpdir(), "claude-projects-"));
+    const root = mkdtempSync(join(tempRoot, "claude-projects-"));
     const projDir = join(root, "-Users-me-Dev-repo");
     mkdirSync(projDir, { recursive: true });
 
@@ -234,7 +237,7 @@ describe("loadEventsFromProjects", () => {
   });
 
   test("non-jsonl files and tool-results dirs are ignored", () => {
-    const root = mkdtempSync(join(tmpdir(), "claude-projects-"));
+    const root = mkdtempSync(join(tempRoot, "claude-projects-"));
     const projDir = join(root, "-Users-me-Dev-repo");
     const toolResults = join(projDir, "s1", "tool-results");
     mkdirSync(toolResults, { recursive: true });
@@ -257,7 +260,7 @@ describe("loadEventsFromProjects", () => {
 
 describe("loadEventsFromCodexSessions", () => {
   test("loads Codex rollout activity and counts only user_message prompts", () => {
-    const root = mkdtempSync(join(tmpdir(), "codex-sessions-"));
+    const root = mkdtempSync(join(tempRoot, "codex-sessions-"));
     const dir = join(root, "2026", "05", "01");
     mkdirSync(dir, { recursive: true });
     writeFileSync(
@@ -307,7 +310,7 @@ describe("loadEventsFromCodexSessions", () => {
   });
 
   test("filters Codex events by timezone date", () => {
-    const root = mkdtempSync(join(tmpdir(), "codex-sessions-"));
+    const root = mkdtempSync(join(tempRoot, "codex-sessions-"));
     mkdirSync(root, { recursive: true });
     writeFileSync(
       join(root, "rollout.jsonl"),
@@ -327,7 +330,7 @@ describe("loadEventsFromCodexSessions", () => {
 describe("FileCache", () => {
   // Pin mtime to a constant so the cache key is deterministic across writes.
   function setupProjectFile(content: string, mtimeSec: number): { root: string; filePath: string } {
-    const root = mkdtempSync(join(tmpdir(), "claude-cache-"));
+    const root = mkdtempSync(join(tempRoot, "claude-cache-"));
     const projDir = join(root, "-Users-me-Dev-repo");
     mkdirSync(projDir, { recursive: true });
     const filePath = join(projDir, "s.jsonl");
@@ -407,14 +410,14 @@ describe("FileCache", () => {
     const cache: FileCache = new Map();
     loadEventsFromProjects(root, { cache });
 
-    const cachePath = join(mkdtempSync(join(tmpdir(), "cache-store-")), "c.json");
+    const cachePath = join(mkdtempSync(join(tempRoot, "cache-store-")), "c.json");
     saveFileCache(cachePath, cache);
     const restored = loadFileCache(cachePath);
     expect(restored.get(filePath)).toEqual(cache.get(filePath)!);
   });
 
   test("loadFileCache returns empty map on missing / corrupt / wrong-version file", () => {
-    const dir = mkdtempSync(join(tmpdir(), "cache-bad-"));
+    const dir = mkdtempSync(join(tempRoot, "cache-bad-"));
     expect(loadFileCache(join(dir, "nope.json")).size).toBe(0);
 
     const corruptPath = join(dir, "corrupt.json");
@@ -427,7 +430,7 @@ describe("FileCache", () => {
   });
 
   test("codex loader uses the same cache map without collision", () => {
-    const root = mkdtempSync(join(tmpdir(), "codex-cache-"));
+    const root = mkdtempSync(join(tempRoot, "codex-cache-"));
     mkdirSync(root, { recursive: true });
     const filePath = join(root, "rollout.jsonl");
     writeFileSync(
@@ -482,7 +485,7 @@ describe("multiple projects-dir merging", () => {
   // re-sorted before aggregate(). The same-project / close-time case must
   // fold into one cluster instead of double-counting.
   function setupDir(events: Array<{ ts: string; cwd: string; isUser?: boolean }>): string {
-    const root = mkdtempSync(join(tmpdir(), "claude-projects-"));
+    const root = mkdtempSync(join(tempRoot, "claude-projects-"));
     const projDir = join(root, "-Users-me-Dev-repo");
     mkdirSync(projDir, { recursive: true });
     writeFileSync(
